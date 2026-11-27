@@ -1,0 +1,4 @@
+data/
+.ai_venv/
+.ipynb_checkpoints/
+__pycache__/
