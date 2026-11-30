@@ -1,6 +1,28 @@
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
+amino_acid = {}
+amino_acid_letters = "ACDEFGHIKLMNPQRSTVWY"
+
+for index, letter in enumerate(amino_acid_letters):
+    amino_acid[letter] = index
+
+def encode(df):
+    num_rows = len(df)
+    row_numbers = np.arange(num_rows)
+    X = np.zeros((num_rows, 41), dtype=np.float32)
+
+    old_idx = df['old_aa'].map(amino_acid).to_numpy()
+    X[row_numbers, old_idx] = 1
+
+    new_idx = df['new_aa'].map(amino_acid).to_numpy()
+    X[row_numbers, new_idx + 20] = 1
+
+    X[:, 40] = (df['position'] / df['sequence'].str.len()).to_numpy()
+
+    y = df['label'].to_numpy(dtype=np.float32)
+    return X, y
+
 def compute_metrics(labels, probabilities):
     predictions = (probabilities >= 0.5).astype(int)
 
