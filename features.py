@@ -23,6 +23,33 @@ def encode(df):
     y = df['label'].to_numpy(dtype=np.float32)
     return X, y
 
+def encode_window(df, half_width=10):
+    window_length = 2 * half_width + 1
+    num_rows = len(df)
+    X = np.zeros((num_rows, 42, window_length), dtype=np.float32)
+
+    sequences = df['sequence'].to_numpy()
+    positions = df['position'].to_numpy()
+    new_idx = df['new_aa'].map(amino_acid).to_numpy()
+    relative_positions = (df['position'] / df['sequence'].str.len()).to_numpy()
+
+    for row in range(num_rows):
+        sequence = sequences[row]
+        center = positions[row] - 1
+
+        for offset in range(window_length):
+            sequence_index = center - half_width + offset
+            if sequence_index < 0 or sequence_index >= len(sequence):
+                X[row, 20, offset] = 1
+            elif sequence[sequence_index] in amino_acid:
+                X[row, amino_acid[sequence[sequence_index]], offset] = 1
+
+        X[row, 21 + new_idx[row], half_width] = 1
+        X[row, 41, :] = relative_positions[row]
+
+    y = df['label'].to_numpy(dtype=np.float32)
+    return X, y
+
 def compute_metrics(labels, probabilities):
     predictions = (probabilities >= 0.5).astype(int)
 
